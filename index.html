@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple — AI Payment Layer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #FAFAF8;
+  --bg-warm: #F5F4F0;
+  --bg-card: #FFFFFF;
+  --text: #1A1A1A;
+  --text-secondary: #6B6B6B;
+  --text-tertiary: #9A9A9A;
+  --accent: #1A1A1A;
+  --border: #E8E6E1;
+  --border-light: #F0EDE8;
+  --green: #1A8754;
+  --green-bg: #EDFAF2;
+  --green-light: #D1F5E0;
+  --red: #D94332;
+  --red-muted: #C4503A;
+  --red-bg: #FEF0ED;
+  --blue: #2563EB;
+  --blue-bg: #EEF4FF;
+  --purple: #7C3AED;
+  --purple-bg: #F3EFFE;
+  --amber: #D97706;
+  --amber-bg: #FFF8EB;
+  --serif: 'Newsreader', Georgia, serif;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  font-size: 18px;
+}
+
+body { background: var(--bg); }
+
+/* ---- Reveal ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible { opacity: 1; transform: none; }
+.d1 { transition-delay: .08s }
+.d2 { transition-delay: .16s }
+.d3 { transition-delay: .24s }
+.d4 { transition-delay: .32s }
+.d5 { transition-delay: .40s }
+
+/* ---- Layout ---- */
+section {
+  padding: 7rem 2rem;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.divider {
+  max-width: 1000px;
+  margin: 0 auto;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---- Nav ---- */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2.5rem;
+  background: rgba(250,250,248,0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-light);
+}
+.logo {
+  color: var(--text);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  line-height: 0;
+}
+.logo svg {
+  height: 22px;
+  width: auto;
+}
+.nav-link {
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--blue);
+  text-decoration: none;
+  padding: 0.6rem 1.5rem;
+  border-radius: 6px;
+  transition: all 0.25s ease;
+}
+.nav-link:hover { background: #1d4ed8; }
+
+/* ---- Typography ---- */
+.eyebrow {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 1.25rem;
+}
+
+h1 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(2.8rem, 5.5vw, 4.2rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+h3 {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+p, li {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+/* ---- Hero ---- */
+.hero {
+  padding-top: 10rem;
+  padding-bottom: 7rem;
+  text-align: center;
+}
+.hero h1 {
+  max-width: 700px;
+  margin: 0 auto 1.5rem;
+}
+.hero h1 em {
+  font-style: italic;
+  color: var(--red);
+}
+/* Accent helpers */
+.text-red { color: var(--red); }
+.text-green { color: var(--green); }
+.text-blue { color: var(--blue); }
+.text-purple { color: var(--purple); }
+.text-amber { color: var(--amber); }
+.highlight-red { background: var(--red-bg); color: var(--red); padding: 0.1em 0.4em; border-radius: 4px; font-weight: 500; }
+.highlight-green { background: var(--green-bg); color: var(--green); padding: 0.1em 0.4em; border-radius: 4px; font-weight: 500; }
+.highlight-blue { background: var(--blue-bg); color: var(--blue); padding: 0.1em 0.4em; border-radius: 4px; font-weight: 500; }
+.highlight-amber { background: var(--amber-bg); color: var(--amber); padding: 0.1em 0.4em; border-radius: 4px; font-weight: 500; }
+.hero-sub {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 1.3rem;
+  color: var(--text-secondary);
+  max-width: 560px;
+  margin: 0 auto 1rem;
+  line-height: 1.6;
+}
+.hero-body {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  max-width: 520px;
+  margin: 0 auto 2.5rem;
+  line-height: 1.7;
+}
+.hero-body strong { color: var(--text); font-weight: 600; }
+.hero-metrics {
+  display: flex;
+  justify-content: center;
+  gap: 3rem;
+  margin-bottom: 3rem;
+}
+.metric {
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  padding: 0.45rem 1rem;
+  border-radius: 100px;
+  background: var(--bg-warm);
+  border: 1px solid var(--border);
+}
+.metric.m-green { background: var(--green-bg); border-color: var(--green-light); color: var(--green); }
+.metric.m-blue { background: var(--blue-bg); border-color: #DBEAFE; color: var(--blue); }
+.metric.m-amber { background: var(--amber-bg); border-color: #FDE68A; color: var(--amber); }
+.cta {
+  display: inline-block;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #fff;
+  background: var(--blue);
+  text-decoration: none;
+  padding: 0.95rem 2.5rem;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  letter-spacing: 0.01em;
+}
+.cta:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 24px rgba(37,99,235,0.25);
+}
+.cta-outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.cta-outline:hover {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+/* ---- Problem ---- */
+.problem {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5rem;
+  align-items: start;
+}
+.problem-left h2 {
+  margin-bottom: 1rem;
+}
+.problem-left h2 span {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--red-muted);
+  font-weight: 300;
+}
+.problem-callout {
+  margin-top: 2rem;
+  padding: 1.25rem 1.5rem;
+  border-left: 2px solid var(--red-muted);
+  background: var(--red-bg);
+  border-radius: 0 8px 8px 0;
+}
+.problem-callout p {
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+.problem-callout strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.pain-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.pain-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 1.02rem;
+  color: var(--text-secondary);
+}
+.pain-item:first-child { border-top: 1px solid var(--border-light); }
+.pain-num {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--red);
+  background: var(--red-bg);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+}
+
+/* ---- Solution ---- */
+.solution { text-align: center; }
+.solution h2 { margin-bottom: 0.75rem; }
+.solution > p { max-width: 500px; margin: 0 auto 3rem; }
+
+.flow-window {
+  max-width: 520px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-card);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 8px 40px rgba(0,0,0,0.04);
+  text-align: left;
+}
+.flow-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.75rem 1rem;
+  background: var(--bg-warm);
+  border-bottom: 1px solid var(--border-light);
+}
+.flow-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.flow-title {
+  flex: 1;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+.flow-body { padding: 1.75rem; }
+
+.flow-user {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+}
+.flow-avatar {
+  flex-shrink: 0;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.flow-avatar.user {
+  background: var(--bg-warm);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+.flow-avatar.agent {
+  background: var(--blue);
+  color: #fff;
+}
+.flow-bubble {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+.flow-bubble .amount {
+  font-weight: 600;
+  color: var(--green);
+}
+
+.flow-steps {
+  list-style: none;
+  margin-top: 0.5rem;
+}
+.flow-step {
+  padding: 0.35rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  opacity: 0;
+  animation: fadeStep 0.35s ease forwards;
+}
+.flow-step:nth-child(1) { animation-delay: 0.2s }
+.flow-step:nth-child(2) { animation-delay: 0.45s }
+.flow-step:nth-child(3) { animation-delay: 0.7s }
+.flow-step:nth-child(4) { animation-delay: 0.95s }
+.flow-step:nth-child(5) { animation-delay: 1.2s }
+@keyframes fadeStep {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.flow-check { color: var(--green); font-size: 0.85rem; }
+
+.flow-footer {
+  padding: 0.85rem 1.75rem;
+  border-top: 1px solid var(--border-light);
+  background: var(--green-bg);
+}
+.flow-footer p {
+  font-size: 0.9rem;
+  color: var(--green);
+  font-weight: 500;
+  text-align: center;
+}
+.note-badge {
+  display: inline-block;
+  margin-top: 1.75rem;
+  font-size: 0.88rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.03em;
+}
+
+/* ---- User Experience (Phone Mockups) ---- */
+.ux-section { text-align: center; }
+.ux-section h2 { margin-bottom: 3rem; }
+.ux-phones { display: flex; gap: 3rem; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+.ux-phone-col { display: flex; flex-direction: column; align-items: center; }
+.ux-phone-label { font-size: 1.1rem; font-weight: 600; color: var(--text); margin-bottom: 0.25rem; }
+.ux-phone-sublabel { font-size: 0.72rem; color: var(--text-tertiary); margin-bottom: 1rem; }
+.ux-phone {
+  position: relative; display: flex; flex-direction: column;
+  width: 300px; height: 600px;
+  border-radius: 2.5rem; border: 1px solid var(--border);
+  background: #fff; box-shadow: 0 4px 32px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+.ux-phone-notch { width: 96px; height: 24px; border-radius: 9999px; background: var(--bg-warm); margin: 12px auto 0; }
+.ux-phone-header { display: flex; align-items: center; gap: 8px; padding: 16px 20px 12px; border-bottom: 1px solid var(--border-light); }
+.ux-phone-avatar-icon { width: 32px; height: 32px; border-radius: 12px; background: var(--bg-warm); display: flex; align-items: center; justify-content: center; }
+.ux-phone-avatar-dots { display: flex; gap: 4px; }
+.ux-dot-sm { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+.ux-phone-agent-name { font-size: 0.78rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.ux-online-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+.ux-phone-agent-role { font-size: 0.55rem; color: var(--text-tertiary); }
+.ux-phone-chat { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 16px; overflow: hidden; }
+.ux-msg-right { align-self: flex-end; max-width: 75%; border-radius: 12px; background: var(--text); color: #fff; padding: 8px 12px; font-size: 0.67rem; line-height: 1.5; }
+.ux-msg-left-row { display: flex; align-items: flex-start; gap: 8px; }
+.ux-msg-avatar { width: 24px; height: 24px; border-radius: 8px; background: var(--bg-warm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ux-phone-avatar-dots-sm { display: flex; gap: 3px; }
+.ux-dot-xs { width: 4px; height: 4px; border-radius: 2px; background: var(--text); }
+.ux-msg-bubble { max-width: 80%; border-radius: 12px; border: 1px solid var(--border-light); background: var(--bg-warm); padding: 8px 12px; font-size: 0.67rem; line-height: 1.5; color: var(--text); }
+.ux-msg-card {
+  border-radius: 12px; border: 1px solid var(--border);
+  background: #fff; padding: 12px;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+  max-width: 85%;
+}
+.ux-card-title { font-size: 0.67rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.ux-card-divider { height: 1px; background: var(--border-light); margin: 6px 0; }
+.ux-card-text { font-size: 0.61rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 3px; }
+.ux-card-subtext { font-size: 0.56rem; color: var(--text-tertiary); line-height: 1.5; }
+.ux-card-btn { margin-top: 8px; background: var(--text); color: #fff; border-radius: 8px; padding: 6px 14px; text-align: center; font-size: 0.61rem; font-weight: 500; }
+.ux-card-btn-secondary { margin-top: 8px; background: var(--bg-warm); color: var(--text-secondary); border-radius: 8px; padding: 6px 14px; text-align: center; font-size: 0.61rem; font-weight: 500; }
+.ux-card-actions { display: flex; gap: 8px; }
+.ux-card-rows { display: flex; flex-direction: column; gap: 4px; }
+.ux-card-row { display: flex; justify-content: space-between; gap: 24px; font-size: 0.61rem; }
+.ux-card-row-label { color: var(--text-tertiary); }
+.ux-card-row-value { color: var(--text); font-weight: 500; }
+.ux-msg-confirmed { border-color: var(--green-light) !important; background: var(--green-bg) !important; }
+.ux-confirmed-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.ux-confirmed-text { font-size: 0.67rem; color: var(--green); font-weight: 600; }
+.ux-msg-confirmed p { font-size: 0.67rem; color: var(--text-secondary); line-height: 1.5; }
+.ux-phone-home-bar { width: 112px; height: 4px; border-radius: 9999px; background: var(--border); margin: 0 auto 12px; }
+
+@media (max-width: 700px) {
+  .ux-phones { flex-direction: column; align-items: center; gap: 2.5rem; }
+}
+
+/* ---- Benefits ---- */
+.benefits { padding-bottom: 5rem; }
+.benefits-header { text-align: center; margin-bottom: 3.5rem; }
+
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.benefit {
+  padding: 2rem;
+  background: var(--bg-card);
+  transition: background 0.25s ease;
+}
+.benefit:hover { background: var(--bg-warm); }
+.benefit-num {
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-style: normal;
+  margin-bottom: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+.benefit:nth-child(1) .benefit-num { background: var(--green-bg); color: var(--green); }
+.benefit:nth-child(2) .benefit-num { background: var(--blue-bg); color: var(--blue); }
+.benefit:nth-child(3) .benefit-num { background: var(--green-bg); color: var(--green); }
+.benefit:nth-child(4) .benefit-num { background: var(--purple-bg); color: var(--purple); }
+.benefit:nth-child(5) .benefit-num { background: var(--amber-bg); color: var(--amber); }
+.benefit h3 { margin-bottom: 0.5rem; }
+.benefit p { font-size: 0.95rem; }
+
+/* Last row spans */
+.benefits-grid .benefit:nth-child(4) { grid-column: 1 / 2; }
+.benefits-grid .benefit:nth-child(5) { grid-column: 2 / 4; }
+
+/* ---- Integration ---- */
+.integration-header { text-align: center; margin-bottom: 3rem; }
+.integration-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+.int-col {
+  padding: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+.int-col.highlight {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.int-col.highlight h3 { color: #fff; }
+.int-col.highlight .int-item { color: rgba(255,255,255,0.8); border-color: rgba(255,255,255,0.15); }
+.int-col.highlight .int-bullet { color: rgba(255,255,255,0.5); }
+
+.int-col h3 { margin-bottom: 1.5rem; }
+.int-list { list-style: none; }
+.int-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+.int-item:last-child { border-bottom: none; }
+.int-bullet {
+  color: var(--text-tertiary);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-top: 2.5rem;
+}
+.t-step {
+  text-align: center;
+  flex: 1;
+  max-width: 160px;
+  position: relative;
+}
+.t-step::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: -50%;
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+}
+.t-step:last-child::after { display: none; }
+.t-dot {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  margin: 0 auto 0.6rem;
+  position: relative;
+  z-index: 1;
+}
+.t-step.active .t-dot {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+.t-label {
+  font-size: 0.82rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.02em;
+}
+.t-step.active .t-label { color: var(--blue); font-weight: 500; }
+
+/* ---- Banner ---- */
+.banner-section {
+  padding: 5rem 2rem;
+  text-align: center;
+  background: linear-gradient(135deg, #EEF4FF 0%, #F3EFFE 100%);
+  max-width: 100%;
+  border-top: 1px solid #DBEAFE;
+  border-bottom: 1px solid #DBEAFE;
+}
+.banner-section p {
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+  font-weight: 300;
+  font-style: italic;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  max-width: 600px;
+  margin: 0 auto;
+}
+.banner-section strong {
+  color: var(--blue);
+  font-weight: 400;
+}
+
+/* ---- CTA final ---- */
+.cta-final { text-align: center; }
+.cta-final h2 { margin-bottom: 0.75rem; }
+.cta-final > p { margin-bottom: 2.5rem; }
+
+.pilot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  max-width: 440px;
+  margin: 0 auto 2.5rem;
+}
+.pilot-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+.pilot-check {
+  color: var(--blue);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+.slots {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.04em;
+}
+
+/* ---- Footer ---- */
+footer {
+  padding: 3rem 2rem;
+  text-align: center;
+  border-top: 1px solid var(--border-light);
+}
+footer p {
+  font-size: 0.82rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.03em;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+  section { padding: 4.5rem 1.5rem; }
+  .problem { grid-template-columns: 1fr; gap: 2.5rem; }
+  .benefits-grid { grid-template-columns: 1fr; }
+  .benefits-grid .benefit:nth-child(5) { grid-column: 1; }
+  .integration-cols { grid-template-columns: 1fr; }
+  .hero-metrics { gap: 1.5rem; flex-wrap: wrap; justify-content: center; }
+  .pilot-grid { grid-template-columns: 1fr; }
+  .timeline { flex-wrap: wrap; gap: 1rem; }
+  .t-step::after { display: none; }
+  nav { padding: 0.85rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="logo"><svg width="92" height="24" viewBox="0 0 92 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M70.5175 8.29689C73.4625 8.29689 75.762 10.6167 75.762 13.8037C75.7823 16.9706 73.4827 19.2702 70.5175 19.2702C68.9643 19.2702 67.8347 18.6652 67.0883 17.6566V23.6676H64.2643V8.53907H66.6847L67.0681 9.99142C67.8144 8.9425 68.9643 8.297 70.5174 8.297L70.5175 8.29689ZM70.0131 10.9193C68.3187 10.9193 67.0882 12.1699 67.0882 13.8038C67.0882 15.4378 68.3187 16.6481 70.0131 16.6481C71.7278 16.6481 72.9381 15.4579 72.9381 13.8038C72.9381 12.1497 71.7075 10.9193 70.0131 10.9193Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M86.2206 8.29712C89.3069 8.29712 91.9695 10.4353 91.7677 14.7317H83.4772C83.6789 16.0833 84.8085 16.89 86.2206 16.89C87.2694 16.89 88.2577 16.4664 88.9033 15.4981L91.4449 16.0833C90.6783 17.9794 88.5805 19.2704 86.2206 19.2704C83.0335 19.2704 80.7137 16.9909 80.7137 13.8038C80.7137 10.6168 83.0335 8.297 86.2206 8.297V8.29712ZM86.2206 10.5966C84.8488 10.5966 83.7395 11.3026 83.4974 12.7549H88.9033C88.7017 11.343 87.5923 10.5966 86.2206 10.5966Z" fill="currentColor"/><path d="M34.8668 4.46454C37.8319 4.46454 40.1921 6.13869 40.1921 9.42665H37.1664C37.1664 7.97431 36.6016 6.96567 34.9273 6.96567C33.8785 6.96567 33.0918 7.51031 33.0918 8.53907V8.53919C33.0918 10.7782 40.4139 10.4958 40.4139 14.873C40.4139 17.5356 38.0741 19.2702 35.1896 19.2702C32.3051 19.2702 29.4206 17.4951 29.4004 14.2073H32.4263C32.4263 15.9218 33.4549 16.7891 35.109 16.7892C36.5815 16.7892 37.3883 15.9218 37.3883 15.1351C37.3883 12.7953 30.0862 13.0777 30.0862 8.4786C30.0862 6.13881 32.0832 4.46454 34.8668 4.46454Z" fill="currentColor"/><path d="M44.6031 19.0282H41.7791V8.53907H44.6031V19.0282Z" fill="currentColor"/><path d="M58.8495 8.29689C61.6533 8.29689 62.7629 10.0115 62.7629 12.6942V19.0281H59.9388V13.4809C59.9387 11.726 59.2933 10.7981 57.9418 10.7981C56.5903 10.7981 55.9045 11.7865 55.9045 13.6423V19.0281H53.0805V13.4809C53.0805 11.726 52.3947 10.7981 51.0835 10.7981C49.8733 10.7981 49.1875 11.6253 49.0665 13.1179V19.0282H46.2223V8.53907H48.6429L49.0262 9.9511C49.6516 8.63996 50.7408 8.297 51.9914 8.297C53.7464 8.29701 54.8356 8.98282 55.4004 10.1326C56.2678 8.55925 57.7806 8.297 58.8497 8.297L58.8495 8.29689Z" fill="currentColor"/><path d="M79.6774 19.0282H76.8533V3.89966H79.6774V19.0282Z" fill="currentColor"/><path d="M43.1911 4.3031C44.0785 4.3031 44.8048 5.0292 44.8048 5.91677C44.8048 6.80434 44.0785 7.53048 43.1911 7.53048C42.3036 7.53047 41.5775 6.80422 41.5775 5.91677C41.5775 5.02931 42.3035 4.3031 43.1911 4.3031Z" fill="currentColor"/><rect width="24" height="24" rx="5.76" fill="currentColor"/><path d="M6.04977 12.042C7.45856 13.7735 9.60413 14.8799 12.0101 14.88C14.4158 14.88 16.5612 13.7738 17.97 12.0425L19.4598 13.2528C17.6994 15.4164 15.0161 16.8 12.0101 16.8C9.00414 16.7999 6.32094 15.4164 4.56055 13.2528L6.04977 12.042Z" fill="var(--bg)"/><path d="M17.97 12.0425L17.9693 12.042H17.9705C17.9704 12.0422 17.9701 12.0423 17.97 12.0425Z" fill="var(--bg)"/><path d="M8.4102 7.80005C9.07293 7.80006 9.6102 8.33731 9.6102 9.00005C9.6102 9.66278 9.07293 10.2 8.4102 10.2C7.74747 10.2 7.21021 9.66278 7.2102 9.00005C7.2102 8.33731 7.74746 7.80005 8.4102 7.80005Z" fill="var(--bg)"/><path d="M15.6101 7.80005C16.2729 7.80005 16.8101 8.33731 16.8101 9.00005C16.8101 9.66278 16.2728 10.2 15.6101 10.2C14.9474 10.2 14.4102 9.66277 14.4102 9.00005C14.4102 8.33732 14.9474 7.80007 15.6101 7.80005Z" fill="var(--bg)"/></svg></a>
+  <a href="#apply" class="nav-link">Become a Partner</a>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <p class="eyebrow reveal">AI Payment Layer</p>
+  <h1 class="reveal d1">Stop losing deposits<br>to <em>card declines</em></h1>
+  <p class="hero-sub reveal d2">Accept payments from users who <em>cannot</em> deposit today.</p>
+  <p class="hero-body reveal d3">Simple is an AI payment layer that lets users fund their accounts <strong>in seconds</strong> — even when cards fail.</p>
+  <div class="hero-metrics reveal d3">
+    <span class="metric m-green">More deposits</span>
+    <span class="metric m-blue">Less friction</span>
+    <span class="metric m-amber">No chargebacks</span>
+  </div>
+  <a href="#apply" class="cta reveal d4">Become a Pilot Partner &rarr;</a>
+</section>
+
+<div class="divider"></div>
+
+<!-- Problem -->
+<section>
+  <div class="problem">
+    <div class="problem-left">
+      <p class="eyebrow reveal" style="color: var(--red)">The Problem</p>
+      <h2 class="reveal d1">
+        You already have the users.
+        <span>You just can't accept their money.</span>
+      </h2>
+      <div class="problem-callout reveal d2">
+        <p>Users abandon before depositing.<br><strong class="text-red">This is lost revenue.</strong></p>
+      </div>
+    </div>
+    <div>
+      <ul class="pain-list">
+        <li class="pain-item reveal"><span class="pain-num">01</span> Card declines</li>
+        <li class="pain-item reveal d1"><span class="pain-num">02</span> High-risk processor fees <span class="highlight-red">(5–10%)</span></li>
+        <li class="pain-item reveal d2"><span class="pain-num">03</span> Rolling reserves</li>
+        <li class="pain-item reveal d3"><span class="pain-num">04</span> Payment friction</li>
+        <li class="pain-item reveal d4"><span class="pain-num">05</span> Support overload</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- The Solution: User Experience -->
+<section class="ux-section">
+  <p class="eyebrow reveal" style="color: var(--green)">The Solution</p>
+  <h2 class="reveal d1">How the AI Agent Works</h2>
+  <div class="ux-phones reveal d2">
+
+    <!-- Authentication Phone -->
+    <div class="ux-phone-col">
+      <h3 class="ux-phone-label">Authentication</h3>
+      <p class="ux-phone-sublabel">First-time merchant login</p>
+      <div class="ux-phone">
+        <div class="ux-phone-notch"></div>
+        <div class="ux-phone-header">
+          <div class="ux-phone-avatar-icon"><div class="ux-phone-avatar-dots"><div class="ux-dot-sm"></div><div class="ux-dot-sm"></div></div></div>
+          <div><div class="ux-phone-agent-name">Simple AI <span class="ux-online-dot"></span></div><span class="ux-phone-agent-role">Payment Agent</span></div>
+        </div>
+        <div class="ux-phone-chat">
+          <div class="ux-msg-right">Deposit $100 to StreamPlus</div>
+          <div class="ux-msg-left-row">
+            <div class="ux-msg-avatar"><div class="ux-phone-avatar-dots-sm"><div class="ux-dot-xs"></div><div class="ux-dot-xs"></div></div></div>
+            <div class="ux-msg-bubble">Found StreamPlus. You need to log in first.</div>
+          </div>
+          <div class="ux-msg-left-row">
+            <div class="ux-msg-avatar"><div class="ux-phone-avatar-dots-sm"><div class="ux-dot-xs"></div><div class="ux-dot-xs"></div></div></div>
+            <div class="ux-msg-card">
+              <p class="ux-card-title">StreamPlus Login Required</p>
+              <div class="ux-card-divider"></div>
+              <p class="ux-card-text">You'll be redirected to StreamPlus to securely log in.</p>
+              <p class="ux-card-subtext">Your credentials stay with StreamPlus. Simple never sees your password.</p>
+              <div class="ux-card-divider"></div>
+              <div class="ux-card-btn">Log in to StreamPlus</div>
+            </div>
+          </div>
+          <div class="ux-msg-right">Logged in</div>
+          <div class="ux-msg-left-row">
+            <div class="ux-msg-avatar"><div class="ux-phone-avatar-dots-sm"><div class="ux-dot-xs"></div><div class="ux-dot-xs"></div></div></div>
+            <div class="ux-msg-bubble">Authenticated with StreamPlus. Now processing your deposit...</div>
+          </div>
+        </div>
+        <div class="ux-phone-home-bar"></div>
+      </div>
+    </div>
+
+    <!-- Deposit Phone -->
+    <div class="ux-phone-col">
+      <h3 class="ux-phone-label">Deposit</h3>
+      <p class="ux-phone-sublabel">Authenticated user flow</p>
+      <div class="ux-phone">
+        <div class="ux-phone-notch"></div>
+        <div class="ux-phone-header">
+          <div class="ux-phone-avatar-icon"><div class="ux-phone-avatar-dots"><div class="ux-dot-sm"></div><div class="ux-dot-sm"></div></div></div>
+          <div><div class="ux-phone-agent-name">Simple AI <span class="ux-online-dot"></span></div><span class="ux-phone-agent-role">Payment Agent</span></div>
+        </div>
+        <div class="ux-phone-chat">
+          <div class="ux-msg-right">Deposit $100 to StreamPlus</div>
+          <div class="ux-msg-left-row">
+            <div class="ux-msg-avatar"><div class="ux-phone-avatar-dots-sm"><div class="ux-dot-xs"></div><div class="ux-dot-xs"></div></div></div>
+            <div class="ux-msg-bubble">StreamPlus accepts USDC on Base. You have 245 USDC available.</div>
+          </div>
+          <div class="ux-msg-left-row">
+            <div class="ux-msg-avatar"><div class="ux-phone-avatar-dots-sm"><div class="ux-dot-xs"></div><div class="ux-dot-xs"></div></div></div>
+            <div class="ux-msg-card">
+              <p class="ux-card-title">Deposit Preview</p>
+              <div class="ux-card-divider"></div>
+              <div class="ux-card-rows">
+                <div class="ux-card-row"><span class="ux-card-row-label">Amount</span><span class="ux-card-row-value">$100.00 USDC</span></div>
+                <div class="ux-card-row"><span class="ux-card-row-label">To</span><span class="ux-card-row-value">StreamPlus</span></div>
+                <div class="ux-card-row"><span class="ux-card-row-label">Network</span><span class="ux-card-row-value">Base</span></div>
+                <div class="ux-card-row"><span class="ux-card-row-label">Fee</span><span class="ux-card-row-value">~$0.01</span></div>
+              </div>
+              <div class="ux-card-divider"></div>
+              <div class="ux-card-actions">
+                <div class="ux-card-btn">Approve</div>
+                <div class="ux-card-btn-secondary">Reject</div>
+              </div>
+            </div>
+          </div>
+          <div class="ux-msg-right">Approved</div>
+          <div class="ux-msg-left-row">
+            <div class="ux-msg-avatar"><div class="ux-phone-avatar-dots-sm"><div class="ux-dot-xs"></div><div class="ux-dot-xs"></div></div></div>
+            <div class="ux-msg-bubble ux-msg-confirmed">
+              <div class="ux-confirmed-header"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1A8754" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg><span class="ux-confirmed-text">Confirmed</span></div>
+              <p>$100 USDC credited to your StreamPlus account.</p>
+            </div>
+          </div>
+        </div>
+        <div class="ux-phone-home-bar"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Benefits -->
+<section class="benefits">
+  <div class="benefits-header">
+    <p class="eyebrow reveal">Why Simple</p>
+    <h2 class="reveal d1">What you get</h2>
+  </div>
+  <div class="benefits-grid reveal d2">
+    <div class="benefit">
+      <span class="benefit-num">01</span>
+      <h3>More Revenue</h3>
+      <p>Accept users who cannot deposit today. Every recovered deposit is <strong class="text-green">pure upside</strong>.</p>
+    </div>
+    <div class="benefit">
+      <span class="benefit-num">02</span>
+      <h3>Higher Conversion</h3>
+      <p><strong class="text-blue">No payment friction.</strong> Users deposit in seconds, not minutes.</p>
+    </div>
+    <div class="benefit">
+      <span class="benefit-num">03</span>
+      <h3>Lower Risk</h3>
+      <p><strong class="text-green">No chargebacks. No disputes.</strong> Clean settlement every time.</p>
+    </div>
+    <div class="benefit">
+      <span class="benefit-num">04</span>
+      <h3>Faster Settlement</h3>
+      <p>Funds settle <strong class="text-purple">in seconds</strong> — not days or weeks.</p>
+    </div>
+    <div class="benefit">
+      <span class="benefit-num">05</span>
+      <h3>Less Support Work</h3>
+      <p>No crypto tutorials. No payment troubleshooting. <strong class="text-amber">Users just deposit.</strong></p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Integration -->
+<section>
+  <div class="integration-header">
+    <p class="eyebrow reveal">Integration</p>
+    <h2 class="reveal d1"><span class="text-blue">Days</span>, not months</h2>
+  </div>
+  <div class="integration-cols">
+    <div class="int-col reveal d2">
+      <h3>You provide</h3>
+      <ul class="int-list">
+        <li class="int-item"><span class="int-bullet">&#x25CB;</span> User authentication (OAuth or login)</li>
+        <li class="int-item"><span class="int-bullet">&#x25CB;</span> Deposit address endpoint</li>
+        <li class="int-item"><span class="int-bullet">&#x25CB;</span> Deposit confirmation callback</li>
+      </ul>
+    </div>
+    <div class="int-col highlight reveal d3">
+      <h3>We provide</h3>
+      <ul class="int-list">
+        <li class="int-item"><span class="int-bullet">&#x25C6;</span> SDK</li>
+        <li class="int-item"><span class="int-bullet">&#x25C6;</span> Docker integration modules</li>
+        <li class="int-item"><span class="int-bullet">&#x25C6;</span> Integration support</li>
+        <li class="int-item"><span class="int-bullet">&#x25C6;</span> Testing environment</li>
+      </ul>
+    </div>
+  </div>
+  <div class="timeline reveal d4">
+    <div class="t-step active"><div class="t-dot"></div><span class="t-label">Setup</span></div>
+    <div class="t-step"><div class="t-dot"></div><span class="t-label">Connect</span></div>
+    <div class="t-step"><div class="t-dot"></div><span class="t-label">Test</span></div>
+    <div class="t-step active"><div class="t-dot"></div><span class="t-label">Live</span></div>
+  </div>
+</section>
+
+<!-- Banner -->
+<div class="banner-section">
+  <p class="reveal">A new payment channel is emerging: AI-driven deposits.<br><strong>Early adopters win.</strong></p>
+</div>
+
+<div class="divider"></div>
+
+<!-- CTA -->
+<section class="cta-final" id="apply">
+  <p class="eyebrow reveal">Pilot Program</p>
+  <h2 class="reveal d1">Join the first AI payment<br>network for merchants</h2>
+  <p class="reveal d2">We are onboarding 2–3 pilot partners.</p>
+
+  <div class="pilot-grid">
+    <div class="pilot-item reveal d2"><span class="pilot-check">&#x2713;</span> <strong>0% fees</strong> during testing</div>
+    <div class="pilot-item reveal d3"><span class="pilot-check">&#x2713;</span> Custom integration support</div>
+    <div class="pilot-item reveal d3"><span class="pilot-check">&#x2713;</span> Product influence</div>
+    <div class="pilot-item reveal d4"><span class="pilot-check">&#x2713;</span> Early payment flow access</div>
+  </div>
+
+  <a href="mailto:hello@simple.ai" class="cta reveal d4">Apply for Pilot &rarr;</a>
+  <p class="slots reveal d5"><strong class="text-amber">2–3 slots</strong> remaining</p>
+</section>
+
+<footer>
+  <p>&copy; 2026 Simple &mdash; An AI payment layer by Jenik Banking</p>
+</footer>
+
+<script>
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.15, rootMargin: '0px 0px -30px 0px' });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Re-trigger flow steps
+const flowWin = document.getElementById('flowWindow');
+new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('.flow-step').forEach(s => {
+        s.style.animation = 'none';
+        s.offsetHeight;
+        s.style.animation = '';
+      });
+    }
+  });
+}, { threshold: 0.5 }).observe(flowWin);
+
+// Nav compact on scroll
+window.addEventListener('scroll', () => {
+  document.querySelector('nav').style.borderBottomColor =
+    window.scrollY > 40 ? 'var(--border)' : 'var(--border-light)';
+}, { passive: true });
+
+// Smooth anchor scroll
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+
+</body>
+</html>
